@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mun’mah Tailor Studio</title>
+<style>
+:root{--blue:#1d3fbf;--red:#c8102e}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#fff;color:#000}
+header{background:var(--blue);color:#fff;padding:14px 16px;border-bottom:5px solid var(--red);font:700 22px Georgia,serif}
+main{max-width:760px;margin:auto;padding:16px}
+input,select,textarea,button{font:inherit;width:100%;padding:10px;margin:4px 0;border:1px solid #777;border-radius:4px}
+button{background:var(--blue);color:#fff;border:0;cursor:pointer}button.alt{background:#000}
+nav{display:flex;gap:6px}h2{color:var(--blue);margin:20px 0 6px}
+.row{border-bottom:1px solid #ccc;padding:10px 0;overflow-wrap:anywhere}
+#receipt{display:none}
+@media print{header,main{display:none}#receipt{display:block;padding:20px;max-width:380px}}
+</style></head><body>
+<header>Mun’mah Tailor Studio</header><main id="app">Loading…</main><div id="receipt"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const URL_='https://hvxppyixdmffqabaklbx.supabase.co';
+const KEY='PASTE_YOUR_ANON_KEY_HERE'; // anon / publishable key only, never service_role
+const app=document.getElementById('app');
+const STATUS=['Received','Cutting','Sewing','Ready','Delivered','Cancelled'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const mk=n=>'MK '+Number(n||0).toLocaleString('en');
+const val=id=>document.getElementById(id).value.trim();
+let db,role,orders=[],customers=[],team=[];
+async function run(q){const {data,error}=await q;if(error){alert(error.message);throw error}return data}
+const opts=(a,s)=>a.map(x=>`<option ${x===s?'selected':''}>${x}</option>`).join('');
+
+function home(){app.innerHTML=`<h2>Track your order</h2><input id="code" placeholder="Order code (on your receipt)"><input id="ph" type="tel" placeholder="Your phone number"><button onclick="track()">Check order</button><div id="res"></div>
+<h2>Staff sign in</h2><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button class="alt" onclick="login()">Sign in</button>`}
+async function track(){const r=await run(db.rpc('track_order',{p_code:val('code'),p_phone:val('ph')}));const o=r[0];
+document.getElementById('res').innerHTML=o?`<div class="row"><b>${esc(o.item)}</b><br>Status: ${esc(o.status)}<br>Delivery date: ${esc(o.due||'To be confirmed')}${o.balance==null?'':'<br>Balance: '+mk(o.balance)}</div>`:'<p>No order found. Check the code and phone number.</p>'}
+async function login(){await run(db.auth.signInWithPassword({email:val('em'),password:val('pw')}));load()}
+async function out(){await db.auth.signOut();home()}
+
+async function load(){
+const {data:{user}}=await db.auth.getUser();if(!user)return home();
+role=(await run(db.from('profiles').select('role').eq('id',user.id).single())).role;
+if(role==='pending'){app.innerHTML='<p>Your account is waiting for the owner to approve it.</p><button onclick="out()">Sign out</button>';return}
+customers=await run(db.from('customers').select('*').order('name'));
+orders=await run(db.from('orders').select(role==='owner'?'*,customers(name,phone),bills(price),payments(amount,method,paid_at)':'*,customers(name,phone)').order('due'));
+team=role==='owner'?await run(db.from('profiles').select('*').neq('id',user.id)):[];
+draw()}
+const price=o=>Number((Array.isArray(o.bills)?o.bills[0]:o.bills)?.price||0);
+const paid=o=>(o.payments||[]).reduce((s,p)=>s+Number(p.amount),0);
+
+function draw(){const own=role==='owner';const live=orders.filter(o=>o.status!=='Cancelled');
+app.innerHTML=`<nav><button onclick="load()">Refresh</button><button class="alt" onclick="out()">Sign out</button></nav>
+${own?`<h2>Money</h2><div class="row">Total orders: ${mk(live.reduce((s,o)=>s+price(o),0))}<br>Received: ${mk(orders.reduce((s,o)=>s+paid(o),0))}<br><b>Outstanding: ${mk(live.reduce((s,o)=>s+price(o)-paid(o),0))}</b></div>`:''}
+<h2>New customer</h2><input id="cn" placeholder="Name"><input id="cp" type="tel" placeholder="Phone"><textarea id="cm" placeholder="Measurements: bust, waist, hips, shoulder, length…"></textarea><button onclick="addCustomer()">Save customer</button>
+<h2>New order</h2><select id="oc"><option value="">Choose customer</option>${customers.map(c=>`<option value="${c.id}">${esc(c.name)} (${esc(c.phone)})</option>`).join('')}</select><input id="oi" placeholder="Item, e.g. red one-shoulder gown"><label>Delivery date<input id="od" type="date"></label>${own?'<input id="op" type="number" min="0" placeholder="Price (MK)">':''}<button onclick="addOrder()">Save order</button>
+<h2>Orders</h2>${orders.map(o=>`<div class="row"><b>${esc(o.customers.name)}</b>: ${esc(o.item)}<br>Due ${esc(o.due||'not set')}, code ${esc(o.code)}
+<select onchange="setStatus(${o.id},this.value)">${opts(STATUS,o.status)}</select>
+${own?`Price ${mk(price(o))}, paid ${mk(paid(o))}, balance ${mk(price(o)-paid(o))}<nav><button onclick="setPrice(${o.id})">Set price</button><button onclick="pay(${o.id})">Add payment</button><button class="alt" onclick="receipt(${o.id})">Print receipt</button></nav>`:''}</div>`).join('')||'<p>No orders yet. Save a customer, then add an order.</p>'}
+<h2>Customers</h2>${customers.map(c=>`<div class="row"><b>${esc(c.name)}</b>, ${esc(c.phone)}<br>${esc(c.measurements)} <button onclick="measure(${c.id})">Edit measurements</button></div>`).join('')}
+${own?`<h2>Staff</h2>${team.map(t=>`<div class="row">${esc(t.email)}<select onchange="setRole('${t.id}',this.value)">${opts(['pending','staff'],t.role)}</select></div>`).join('')||'<p>Add staff in Supabase, then approve them here.</p>'}`:''}`}
+
+async function addCustomer(){if(!val('cn')||!val('cp'))return alert('Enter name and phone.');await run(db.from('customers').insert({name:val('cn'),phone:val('cp'),measurements:val('cm')}));load()}
+async function addOrder(){if(!val('oc')||!val('oi'))return alert('Choose a customer and enter the item.');
+const o=await run(db.from('orders').insert({customer_id:val('oc'),item:val('oi'),due:val('od')||null}).select().single());
+if(role==='owner'&&val('op'))await run(db.from('bills').insert({order_id:o.id,price:val('op')}));load()}
+async function setStatus(id,status){await run(db.from('orders').update({status}).eq('id',id));load()}
+async function setRole(id,r){await run(db.from('profiles').update({role:r}).eq('id',id));load()}
+async function measure(id){const v=prompt('Measurements',customers.find(c=>c.id===id).measurements||'');if(v===null)return;await run(db.from('customers').update({measurements:v}).eq('id',id));load()}
+async function setPrice(id){const v=prompt('Price (MK)');if(!v)return;await run(db.from('bills').upsert({order_id:id,price:Number(v)}));load()}
+async function pay(id){const v=prompt('Amount paid (MK)');if(!v)return;const m=prompt('Method (Cash, Airtel Money, Mpamba, Bank)','Cash');if(m===null)return;await run(db.from('payments').insert({order_id:id,amount:Number(v),method:m}));load()}
+function receipt(id){const o=orders.find(x=>x.id===id);
+document.getElementById('receipt').innerHTML=`<h1 style="color:#1d3fbf;font-family:Georgia;margin:0">Mun’mah Fashionmonger</h1><div style="border-top:4px solid #c8102e">Tailor Studio<br>+265 980 522 788</div>
+<h3>Receipt ${esc(o.code)}</h3><p>${new Date().toLocaleDateString('en-GB')}<br>Customer: ${esc(o.customers.name)}<br>Item: ${esc(o.item)}<br>Delivery: ${esc(o.due||'To be confirmed')}</p>
+${(o.payments||[]).map(p=>`${new Date(p.paid_at).toLocaleDateString('en-GB')} ${esc(p.method)}: ${mk(p.amount)}<br>`).join('')}
+<p>Price: ${mk(price(o))}<br>Paid: ${mk(paid(o))}<br><b>Balance: ${mk(price(o)-paid(o))}</b></p><p>Track your order with code ${esc(o.code)} and your phone number. Thank you.</p>`;
+window.print()}
+
+if(!window.supabase)app.textContent='Could not load. Check your internet and refresh.';
+else if(KEY.startsWith('PASTE'))app.textContent='Setup needed: paste your Supabase anon key into studio.html.';
+else{db=supabase.createClient(URL_,KEY);load().catch(home)}
+</script></body></html>
