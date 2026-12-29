@@ -123,6 +123,12 @@ footer{background:#080808;color:#fff;text-align:center;padding:30px}footer stron
     cap.textContent = item.title;
     link.append(img);
     fig.append(link, cap);
+        const order = document.createElement("a");
+    order.textContent = "Order on WhatsApp";
+    order.href = "https://wa.me/265980522788?text=" + encodeURIComponent(
+      "Hello Mun'mah Fashionmonger, I would like to order: " + item.title + "\n" + src);
+    order.style.cssText = "display:block;margin-top:8px;padding:10px;border-radius:6px;background:#c8102e;color:#fff;font-weight:600;text-decoration:none";
+    fig.append(order);
     grid.append(fig);
   }
   document.querySelector("#gallery .gallery").before(grid);
