@@ -98,5 +98,35 @@ footer{background:#080808;color:#fff;text-align:center;padding:30px}footer stron
 
 <footer><p><strong>Mun'mah Fashionmonger</strong></p>
 <p>Kukongola Kumayambira pa Mavalidwe</p><p>© 2026 Mun'mah Fashionmonger. All rights reserved.</p></footer>
+<script>
+(async () => {
+  const url = "https://hvxppyixdmffqabaklbx.supabase.co";
+  const res = await fetch(url + "/rest/v1/gallery?select=*&order=created_at.desc",
+    {headers:{apikey:"sb_publishable_dBigdg624dc3B53nn-Lzcw_6y3gIG92"}});
+  if (!res.ok) return;
+  const items = await res.json();
+  if (!items.length) return;
+  const grid = document.createElement("div");
+  grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:0 auto 24px;max-width:1000px;padding:0 12px";
+  for (const item of items) {
+    const fig = document.createElement("figure");
+    fig.style.cssText = "margin:0;text-align:center";
+    const src = url + "/storage/v1/object/public/gallery/" + item.image_path;
+    const link = document.createElement("a");
+    link.href = src;
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = item.title;
+    img.loading = "lazy";
+    img.style.cssText = "width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px";
+    const cap = document.createElement("figcaption");
+    cap.textContent = item.title;
+    link.append(img);
+    fig.append(link, cap);
+    grid.append(fig);
+  }
+  document.querySelector("#gallery .gallery").before(grid);
+})();
+</script>
 </body>
 </html>
