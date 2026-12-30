@@ -101,4 +101,18 @@ if(price(o)>0&&paid(o)>=price(o))s+='<h2>PAID IN FULL</h2>';
 if(o.status==='Delivered')s+='<h2>COLLECTED ✔</h2>';
 document.getElementById('receipt').insertAdjacentHTML('beforeend',s);
 window.print()};
+const draw1=draw;
+draw=function(){draw1();
+document.querySelectorAll('button[onclick^="measure("]').forEach(m=>{
+const id=Number(m.getAttribute('onclick').match(/\d+/)[0]);
+const b=document.createElement('button');
+b.textContent='Edit phone';
+b.className='alt';
+b.onclick=async()=>{
+const v=prompt('Phone number',customers.find(c=>c.id===id).phone);
+if(v===null)return;
+if(v.replace(/\D/g,'').length<9)return alert('Enter a full phone number.');
+await run(db.from('customers').update({phone:v.trim()}).eq('id',id));
+load()};
+m.after(b)})};
 </script></body></html>
