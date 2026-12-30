@@ -9,6 +9,25 @@ const c=el('canvas',{width:Math.round(img.width*k),height:Math.round(img.height*
 x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
 return new Promise(r=>c.toBlob(r,'image/jpeg',0.85))}
 
+async function put(id,f,stamp){
+const name=stamp+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
+for(const [dir,max] of [['full',2000],['thumb',320]]){
+const {error}=await store().upload(dir+'/'+id+'/'+name,await shrink(f,max),{contentType:'image/jpeg'});
+if(error)throw error}}
+const erase=(id,names)=>run(store().remove(names.flatMap(n=>['full/'+id+'/'+n,'thumb/'+id+'/'+n])));
+
+function tile(id,name,img,box){
+const del=el('button',{textContent:'Delete',onclick:async()=>{
+if(!confirm('Delete this image?'))return;
+await erase(id,[name]);gallery(id,box)}});
+del.style.background='var(--red)';
+const input=el('input',{type:'file',accept:'image/*',hidden:true});
+const rep=el('button',{textContent:'Replace',onclick:()=>input.click()});
+input.onchange=async()=>{const f=input.files[0];if(!f)return;rep.disabled=true;rep.textContent='Wait…';
+try{await put(id,f,name.split('-')[0]);await erase(id,[name])}catch(e){alert(e.message)}
+gallery(id,box)};
+return el('div',{},img,rep,del,input)}
+
 async function gallery(id,box){
 const files=await run(store().list('thumb/'+id,{limit:1000,sortBy:{column:'name',order:'asc'}}));
 box.textContent=files.length?'':'No design images yet.';
@@ -18,17 +37,14 @@ urls.forEach((u,i)=>{
 const img=el('img',{src:u.signedUrl,alt:'Design '+(i+1)});
 img.style.cssText='width:100%;aspect-ratio:1;object-fit:cover;border:2px solid var(--blue)';
 if(role==='owner')img.onclick=async()=>{const f=await run(store().createSignedUrl('full/'+id+'/'+files[i].name,3600));zoom(f.signedUrl)};
-box.append(img)})}
+box.append(role==='owner'?tile(id,files[i].name,img,box):img)})}
 
 async function upload(id,input,msg,box){
 const files=[...input.files];let done=0;input.disabled=true;
 for(const f of files){
 msg.textContent=`Uploading ${done+1} of ${files.length}…`;
 try{
-const name=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
-for(const [dir,max] of [['full',2000],['thumb',320]]){
-const {error}=await store().upload(dir+'/'+id+'/'+name,await shrink(f,max),{contentType:'image/jpeg'});
-if(error)throw error}
+await put(id,f,Date.now());
 done++}catch(e){alert(f.name+': '+e.message)}}
 msg.textContent=`${done} of ${files.length} uploaded.`;input.value='';input.disabled=false;gallery(id,box)}
 
@@ -83,6 +99,15 @@ const body=el('div'),d=el('details',{},el('summary',{textContent:'▶ Fabric & D
 d.firstChild.style.cssText='padding:10px 0;font-weight:700;color:var(--blue);cursor:pointer';
 let loaded=false;
 d.ontoggle=()=>{if(d.open&&!loaded){loaded=true;panel(o,body).catch(()=>{loaded=false;body.textContent='Could not load. Close and open again.'})}};
-sel.closest('.row').append(d)})};
+const row=sel.closest('.row');
+row.querySelectorAll('button').forEach(btn=>{
+if(btn.textContent!=='Delete order')return;
+const remove=btn.onclick;
+btn.onclick=async()=>{await remove();
+const left=await run(db.from('orders').select('id').eq('id',o.id));
+if(left.length)return;
+const files=await run(store().list('thumb/'+o.id,{limit:1000}));
+if(files.length)await erase(o.id,files.map(f=>f.name))}});
+row.append(d)})};
 if(db&&role&&role!=='pending')load();
 })();
