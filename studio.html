@@ -93,4 +93,12 @@ Mun’mah Fashionmonger`;
 const m=encodeURIComponent(t);
 if(/Android/i.test(navigator.userAgent))location.href='intent://send?phone='+p+'&text='+m+'#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end';
 else window.open('https://wa.me/'+p+'?text='+m,'_blank')}
+const receipt0=receipt;
+receipt=function(id){const pr=window.print;window.print=()=>{};receipt0(id);window.print=pr;
+const o=orders.find(x=>x.id===id);
+let s='';
+if(price(o)>0&&paid(o)>=price(o))s+='<h2>PAID IN FULL</h2>';
+if(o.status==='Delivered')s+='<h2>COLLECTED ✔</h2>';
+document.getElementById('receipt').insertAdjacentHTML('beforeend',s);
+window.print()};
 </script></body></html>
