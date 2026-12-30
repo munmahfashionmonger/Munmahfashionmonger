@@ -137,4 +137,5 @@ if(!confirm('Delete order '+o.code+' ('+o.customers.name+')? Its payments will b
 await run(db.from('orders').delete().eq('id',id));
 load()};
 r.closest('.row').append(b)})};
+document.body.appendChild(Object.assign(document.createElement('script'),{src:'designs.js'}));
 </script></body></html>
