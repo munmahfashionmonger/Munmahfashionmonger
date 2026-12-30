@@ -90,5 +90,7 @@ Balance: ${mk(price(o)-paid(o))}
 Code: ${o.code}
 Onani order yanu: ${location.origin+location.pathname}
 Mun’mah Fashionmonger`;
-window.open('https://wa.me/'+p+'?text='+encodeURIComponent(t),'_blank')}
+const m=encodeURIComponent(t);
+if(/Android/i.test(navigator.userAgent))location.href='intent://send?phone='+p+'&text='+m+'#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end';
+else window.open('https://wa.me/'+p+'?text='+m,'_blank')}
 </script></body></html>
