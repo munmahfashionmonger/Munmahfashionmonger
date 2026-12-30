@@ -115,4 +115,12 @@ if(v.replace(/\D/g,'').length<9)return alert('Enter a full phone number.');
 await run(db.from('customers').update({phone:v.trim()}).eq('id',id));
 load()};
 m.after(b)})};
+document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="studio.webmanifest"><link rel="icon" href="icon-192.png">');
+document.querySelector('header').insertAdjacentHTML('afterbegin','<img src="logo.png" alt="" style="width:56px;height:56px;border-radius:50%;vertical-align:middle;margin-right:10px">');
+const receipt1=receipt;
+receipt=function(id){const pr=window.print;window.print=()=>{};receipt1(id);window.print=pr;
+const i=new Image();i.style.width='150px';
+i.onload=i.onerror=()=>window.print();
+document.getElementById('receipt').prepend(i);
+i.src='logo.png'};
 </script></body></html>
