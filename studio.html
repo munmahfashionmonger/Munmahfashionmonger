@@ -123,4 +123,18 @@ const i=new Image();i.style.width='150px';
 i.onload=i.onerror=()=>window.print();
 document.getElementById('receipt').prepend(i);
 i.src='logo.png'};
+const draw2=draw;
+draw=function(){draw2();
+if(role!=='owner')return;
+document.querySelectorAll('button[onclick^="receipt("]').forEach(r=>{
+const id=Number(r.getAttribute('onclick').match(/\d+/)[0]);
+const o=orders.find(x=>x.id===id);
+const b=document.createElement('button');
+b.textContent='Delete order';
+b.style.background='#c8102e';
+b.onclick=async()=>{
+if(!confirm('Delete order '+o.code+' ('+o.customers.name+')? Its payments will be deleted too.'))return;
+await run(db.from('orders').delete().eq('id',id));
+load()};
+r.closest('.row').append(b)})};
 </script></body></html>
