@@ -74,4 +74,21 @@ window.print()}
 if(!window.supabase)app.textContent='Could not load. Check your internet and refresh.';
 else if(KEY.startsWith('PASTE'))app.textContent='Setup needed: paste your Supabase anon key into studio.html.';
 else{db=supabase.createClient(URL_,KEY);load().catch(home)}
+const draw0=draw;
+draw=function(){draw0();
+document.querySelectorAll('button[onclick^="receipt("]').forEach(r=>{
+const b=document.createElement('button');
+b.textContent='Send on WhatsApp';
+b.style.background='#000';
+b.onclick=()=>sendWA(Number(r.getAttribute('onclick').match(/\d+/)[0]));
+r.parentNode.after(b)})};
+function sendWA(id){const o=orders.find(x=>x.id===id);
+let p=o.customers.phone.replace(/\D/g,'');
+if(p.startsWith('0'))p='265'+p.slice(1);
+const t=`Moni ${o.customers.name}, order yanu (${o.item}) ili pa: ${o.status}.
+Balance: ${mk(price(o)-paid(o))}
+Code: ${o.code}
+Onani order yanu: ${location.origin+location.pathname}
+Mun’mah Fashionmonger`;
+window.open('https://wa.me/'+p+'?text='+encodeURIComponent(t),'_blank')}
 </script></body></html>
