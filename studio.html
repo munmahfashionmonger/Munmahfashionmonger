@@ -138,4 +138,19 @@ await run(db.from('orders').delete().eq('id',id));
 load()};
 r.closest('.row').append(b)})};
 document.body.appendChild(Object.assign(document.createElement('script'),{src:'designs.js'}));
+const draw3=draw;
+draw=function(){draw3();
+if(role!=='owner')return;
+document.querySelectorAll('button[onclick^="measure("]').forEach(m=>{
+const id=Number(m.getAttribute('onclick').match(/\d+/)[0]);
+const c=customers.find(x=>x.id===id);
+const b=document.createElement('button');
+b.textContent='Delete customer';
+b.style.background='#c8102e';
+b.onclick=async()=>{
+if(orders.some(o=>o.customer_id===id))return alert('This customer still has orders, so they cannot be deleted.');
+if(!confirm('Delete '+c.name+' and their measurements? This cannot be undone.'))return;
+await run(db.from('customers').delete().eq('id',id));
+load()};
+m.parentNode.append(b)})};
 </script></body></html>
