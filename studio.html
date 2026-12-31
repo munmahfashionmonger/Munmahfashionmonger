@@ -153,4 +153,17 @@ if(!confirm('Delete '+c.name+' and their measurements? This cannot be undone.'))
 await run(db.from('customers').delete().eq('id',id));
 load()};
 m.parentNode.append(b)})};
+const draw4=draw;
+draw=function(){draw4();
+const s=document.createElement('input');
+s.type='search';
+s.placeholder='🔍 Search name, phone or order code';
+s.oninput=()=>{const q=s.value.trim().toLowerCase();
+app.querySelectorAll('.row').forEach(row=>{
+const sel=row.querySelector('select[onchange^="setStatus("]');
+if(!sel&&!row.querySelector('button[onclick^="measure("]'))return;
+let text=row.textContent;
+if(sel){const o=orders.find(x=>x.id===Number(sel.getAttribute('onchange').match(/\d+/)[0]));text+=o.customers.phone}
+row.style.display=text.toLowerCase().includes(q)?'':'none'})};
+app.querySelector('nav').after(s)};
 </script></body></html>
